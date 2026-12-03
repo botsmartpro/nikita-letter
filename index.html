@@ -38,14 +38,14 @@ const soundButton=document.querySelector('#music-control');
 const player=document.querySelector('#card-audio');
 const trackId=1679937237; // DNDM — Dubai
 let previewUrl='';
-let enabled=true,started=false,failed=false,request=0;
+let enabled=true,failed=false,request=0;
 function label(){
  soundButton.textContent=!enabled?'♫ Звук выкл.':failed?'▶ Музыка':'♫ Звук вкл.';
  soundButton.setAttribute('aria-pressed',String(enabled));
 }
 function play(){
  const url=previewUrl;
- if(!enabled||!started||document.hidden||!url)return;
+ if(!enabled||document.hidden||!url)return;
  const token=++request;
  if(player.src!==url)player.src=url;
  player.volume=.62;
@@ -62,10 +62,14 @@ function lookup(){
  script.src='https://itunes.apple.com/lookup?country=us&id='+trackId+'&callback=cardPreviews';
  document.head.append(script);
 }
-function startMusic(){started=true;play()}
+function retryPlayback(event){
+ if(enabled && player.paused && !soundButton.contains(event.target))play();
+}
+document.addEventListener('click',retryPlayback,true);
+document.addEventListener('keydown',retryPlayback,true);
 soundButton.onclick=()=>{
- if(enabled&&failed){started=true;if(previewUrl)play();else lookup();return}
- enabled=!enabled;started=true;request++;
+ if(enabled&&failed){if(previewUrl)play();else lookup();return}
+ enabled=!enabled;request++;
  if(enabled)play();else player.pause();label();
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)player.pause();else play()});
@@ -99,7 +103,7 @@ document.querySelector('main').addEventListener('click',e=>{
  if(!panel||e.target.closest('.source')||e.ctrlKey||e.metaKey||e.shiftKey||getSelection()?.toString())return;
  const control=e.target.closest('a.cta');
  const dest=control?document.getElementById(control.hash.slice(1)):panels[panels.indexOf(panel)+1];
- if(dest){e.preventDefault();if(panel===panels[0]&&control&&enabled)startMusic();move(panel,dest)}
+ if(dest){e.preventDefault();move(panel,dest)}
 });
 onScroll();
 </script></body></html>
