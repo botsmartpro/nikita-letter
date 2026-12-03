@@ -36,14 +36,31 @@ const panels=[...document.querySelectorAll('.panel')];
 const count=document.querySelector('.counter'), progress=document.querySelector('.status');
 const soundButton=document.querySelector('#music-control'),dock=document.querySelector('#song-dock'),songLink=document.querySelector('#song-link');
 const songs=[['2EVackTHZNT88v6EIzW5NO','Avicii — The Nights'],['3o7fRP0dbeTZHTyos2YdIz','OneRepublic — I Ain’t Worried'],['7HcvINy5KI7IhTjnlTsSmH','M83 — Midnight City'],['2FOeZmlf4DmF2bu7nreVEX','OneRepublic — I Lived']];
-let selected=0,controller=null,ready=false,enabled=false,started=false;
+let selected=0,controller=null,ready=false,enabled=true,started=false;
 function uri(){return 'spotify:track:'+songs[selected][0]}
-function label(){soundButton.textContent=enabled?'♫ Выкл.':'♫ Музыка';soundButton.setAttribute('aria-pressed',String(enabled));dock.hidden=!enabled;songLink.href='https://open.spotify.com/track/'+songs[selected][0];songLink.textContent=songs[selected][1]+' ↗'}
-function selectScore(i){const next=i<2?0:i===2?1:i<14?2:3;if(next===selected)return;selected=next;label();if(ready){controller.loadUri(uri());if(enabled&&!document.hidden)controller.play()}}
-function startMusic(){started=true;enabled=true;label();if(ready)controller.play()}
-soundButton.onclick=()=>{if(enabled){enabled=false;if(ready)controller.pause();label()}else startMusic()};
-window.onSpotifyIframeApiReady=api=>{api.createController(document.querySelector('#spotify-slot'),{uri:uri(),width:'100%',height:80},c=>{controller=c;c.addListener('ready',()=>{ready=true;c.loadUri(uri());if(enabled&&!document.hidden)c.play()})})};
-document.addEventListener('visibilitychange',()=>{if(ready&&document.hidden)controller.pause()});
+function label(){soundButton.textContent=enabled?'♫ Звук вкл.':'♫ Звук выкл.';soundButton.setAttribute('aria-pressed',String(enabled));dock.hidden=!started||!enabled;songLink.href='https://open.spotify.com/track/'+songs[selected][0];songLink.textContent=songs[selected][1]+' ↗'}
+function selectScore(i){const next=i<2?0:i===2?1:i<14?2:3;if(next===selected)return;selected=next;streaming=false;label();if(ready){controller.loadUri(uri());if(enabled&&!document.hidden)controller.play()}}
+let audio, timer, beat=0, streaming=false;
+function accompaniment(){
+ if(!enabled||streaming||document.hidden||audio?.state!=='running')return;
+ const patterns=[[60,64,67,71,69,67,64,62],[62,66,69,74,71,69,66,64],[57,60,64,67,69,67,64,60],[60,67,72,76,74,72,67,64]];
+ const note=patterns[selected][beat++%8], now=audio.currentTime;
+ const osc=audio.createOscillator(),gain=audio.createGain();
+ osc.type='triangle';osc.frequency.value=440*2**((note-69)/12);
+ gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.085,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+.32);
+ osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+.33);
+}
+function startMusic(){
+ started=true;enabled=true;label();
+ try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().then(accompaniment).catch(()=>{});timer??=setInterval(accompaniment,310)}catch{}
+ if(ready)controller.play();
+}
+function unlock(e){if(enabled&&!e.target.closest('#music-control')&&(!started||audio?.state==='suspended'))startMusic()}
+document.addEventListener('click',unlock,true);
+document.addEventListener('touchend',unlock,{passive:true,capture:true});
+soundButton.onclick=()=>{if(enabled){enabled=false;started=true;streaming=false;if(ready)controller.pause();label()}else startMusic()};
+window.onSpotifyIframeApiReady=api=>{api.createController(document.querySelector('#spotify-slot'),{uri:uri(),width:'100%',height:80},c=>{controller=c;c.addListener('playback_update',e=>{streaming=!e.data.isPaused&&!e.data.isBuffering;if(streaming&&!enabled)c.pause()});c.addListener('ready',()=>{ready=true;if(enabled&&!document.hidden)c.play()})})};
+document.addEventListener('visibilitychange',()=>{if(ready){if(document.hidden)controller.pause();else if(enabled&&started)controller.play()}});
 label();
 function markCurrent(i){selectScore(i);
   count.textContent=String(i+1).padStart(2,'0')+' / '+panels.length;
