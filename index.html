@@ -55,6 +55,7 @@ function lookup(){
  const script=document.createElement('script');
  window.cardPreviews=data=>{
  previewUrl=data.results?.find(song=>song.trackId===trackId)?.previewUrl||'';
+ if(previewUrl&&player.src!==previewUrl){player.src=previewUrl;player.load()}
  failed=!previewUrl;label();play();script.remove();
  };
  script.onerror=()=>{failed=true;label();script.remove()};
@@ -68,7 +69,6 @@ soundButton.onclick=()=>{
  if(enabled)play();else player.pause();label();
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)player.pause();else play()});
-document.addEventListener('click',e=>{if(enabled&&!e.target.closest('#music-control')&&player.paused)startMusic()},true);
 lookup();label();
 function markCurrent(i){
   count.textContent=String(i+1).padStart(2,'0')+' / '+panels.length;
@@ -99,7 +99,7 @@ document.querySelector('main').addEventListener('click',e=>{
  if(!panel||e.target.closest('.source')||e.ctrlKey||e.metaKey||e.shiftKey||getSelection()?.toString())return;
  const control=e.target.closest('a.cta');
  const dest=control?document.getElementById(control.hash.slice(1)):panels[panels.indexOf(panel)+1];
- if(dest){e.preventDefault();if(!started)startMusic();move(panel,dest)}
+ if(dest){e.preventDefault();if(panel===panels[0]&&control&&enabled)startMusic();move(panel,dest)}
 });
 onScroll();
 </script></body></html>
