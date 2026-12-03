@@ -36,46 +36,41 @@ const panels=[...document.querySelectorAll('.panel')];
 const count=document.querySelector('.counter'), progress=document.querySelector('.status');
 const soundButton=document.querySelector('#music-control');
 const player=document.querySelector('#card-audio');
-const ids=[1613655198,1578799864,1645425554,1561428860];
-const previews=new Map();
-let selected=0,enabled=true,started=false,failed=false,request=0;
+const trackId=1679937237; // DNDM — Dubai
+let previewUrl='';
+let enabled=true,started=false,failed=false,request=0;
 function label(){
  soundButton.textContent=!enabled?'♫ Звук выкл.':failed?'▶ Музыка':'♫ Звук вкл.';
  soundButton.setAttribute('aria-pressed',String(enabled));
 }
 function play(){
- const url=previews.get(ids[selected]);
+ const url=previewUrl;
  if(!enabled||!started||document.hidden||!url)return;
  const token=++request;
  if(player.src!==url)player.src=url;
- player.volume=selected===3?.38:.62;
+ player.volume=.62;
  player.play().then(()=>{if(token===request){failed=false;label()}}).catch(()=>{if(token===request){failed=true;label()}});
 }
 function lookup(){
  const script=document.createElement('script');
  window.cardPreviews=data=>{
- for(const song of data.results||[]){if(song.previewUrl)previews.set(song.trackId,song.previewUrl)}
- failed=!previews.has(ids[selected]);label();play();script.remove();
+ previewUrl=data.results?.find(song=>song.trackId===trackId)?.previewUrl||'';
+ failed=!previewUrl;label();play();script.remove();
  };
  script.onerror=()=>{failed=true;label();script.remove()};
- script.src='https://itunes.apple.com/lookup?country=us&id='+ids.join(',')+'&callback=cardPreviews';
+ script.src='https://itunes.apple.com/lookup?country=us&id='+trackId+'&callback=cardPreviews';
  document.head.append(script);
 }
 function startMusic(){started=true;play()}
-function selectScore(i){
- const next=i<2?0:i===2?1:i<14?2:3;
- if(next===selected)return;
- selected=next;request++;player.pause();failed=previews.size>0&&!previews.has(ids[selected]);label();play();
-}
 soundButton.onclick=()=>{
- if(enabled&&failed){started=true;if(previews.has(ids[selected]))play();else lookup();return}
+ if(enabled&&failed){started=true;if(previewUrl)play();else lookup();return}
  enabled=!enabled;started=true;request++;
  if(enabled)play();else player.pause();label();
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)player.pause();else play()});
 document.addEventListener('click',e=>{if(enabled&&!e.target.closest('#music-control')&&player.paused)startMusic()},true);
 lookup();label();
-function markCurrent(i){selectScore(i);
+function markCurrent(i){
   count.textContent=String(i+1).padStart(2,'0')+' / '+panels.length;
   progress.style.width=((i+1)/panels.length*100)+'%';
   panels[i].classList.add('seen');
