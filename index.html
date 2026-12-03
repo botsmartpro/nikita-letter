@@ -37,11 +37,22 @@ const count=document.querySelector('.counter'), progress=document.querySelector(
 const soundButton=document.querySelector('#music-control');
 let audio, master, band, timer, tick=0, nextBeat=0, scene=-1, slide=0, muted=false;
 const scores=[
- {beat:.64,level:.34,tune:[76,0,71,74,0,69,71,0],bass:[48,53,45,55]},
- {beat:.36,level:.31,tune:[72,76,79,0,74,78,81,79,76,0,74,71,72,76,74,0],bass:[48,50,45,55]},
- {beat:.43,level:.29,tune:[76,0,79,81,0,79,76,74,72,0,76,79,0,74,71,0],bass:[48,53,45,55]},
- {beat:.83,level:.20,tune:[76,0,71,74,0,69,71,0,72,0,67,0,64,0,60,0],bass:[48,53,45,48]}
+ {beat:.24,level:.34,tune:[76,79,0,81,79,0,76,74],bass:[48,53,45,43]},
+ {beat:.238,level:.43,tune:[76,0,79,81,0,79,84,0,83,79,0,76,74,0,79,81],bass:[48,53,45,43]},
+ {beat:.25,level:.40,tune:[79,0,81,84,0,81,79,76,0,74,76,79,81,0,79,0],bass:[48,53,45,43]},
+ {beat:.31,level:.27,tune:[76,0,79,0,81,0,79,76,74,0,0,71,72,0,0,0],bass:[48,53,45,43]}
 ];
+let noise;
+function drum(t,kind,vol){
+ const g=audio.createGain();g.connect(band);let src,filter;
+ const len=kind==='kick'?.16:kind==='clap'?.1:.045;
+ if(kind==='kick'){src=audio.createOscillator();src.frequency.setValueAtTime(130,t);src.frequency.exponentialRampToValueAtTime(43,t+.13);src.connect(g)}
+ else{if(!noise){noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*.2),audio.sampleRate);const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1}
+ src=audio.createBufferSource();src.buffer=noise;filter=audio.createBiquadFilter();filter.type=kind==='clap'?'bandpass':'highpass';filter.frequency.value=kind==='clap'?1900:6900;src.connect(filter);filter.connect(g)}
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+ src.start(t);src.stop(t+len+.01);src.onended=()=>{src.disconnect();if(filter)filter.disconnect();g.disconnect()}
+}
+
 function note(key,time,length,volume,wave='sine'){
  const osc=audio.createOscillator(),env=audio.createGain();
  osc.type=wave;osc.frequency.value=440*2**((key-69)/12);
@@ -55,10 +66,13 @@ function playAhead(){
  const s=scores[scene];nextBeat=Math.max(nextBeat,audio.currentTime+.015);
  while(nextBeat<audio.currentTime+.16){
   const bass=s.bass[Math.floor(tick/8)%4],key=s.tune[tick%s.tune.length];
-  if(tick%4===0)note(bass,nextBeat,s.beat*3,.21);
-  if(tick%8===0){note(bass+7,nextBeat+.04,s.beat*4,.09);note(bass+16,nextBeat+.09,s.beat*3,.055)}
-  if(key&&(scene!==1||slide===2||tick%2===0))note(key,nextBeat,s.beat*2,.18,scene===2?'triangle':'sine');
-  if((scene===1||scene===2)&&tick%2===1)note(bass+12,nextBeat,.14,.08,'triangle');
+  const off=tick%2===1, lively=scene===1||scene===2;
+  if(!off&&(lively||tick%4===0))drum(nextBeat,'kick',lively?.60:.28);
+  if(lively&&tick%4===2)drum(nextBeat+.009,'clap',.32);
+  if(off&&scene!==3)drum(nextBeat+.009,'hat',.13);
+  if(off||tick%8===0)note(bass+(tick%8===7?12:0),nextBeat,.20,lively?.27:.16,'triangle');
+  if(tick%4===1){const third=bass===45?3:4;for(const k of [third,7,12])note(bass+12+k,nextBeat,.20,.073,'triangle')}
+  if(key){note(key,nextBeat,s.beat*(scene===3?2.8:1.55),.20,'triangle');if(slide===2||scene===2)note(key+12,nextBeat+.025,.14,.037)}
   tick++;nextBeat+=s.beat;
  }
 }
