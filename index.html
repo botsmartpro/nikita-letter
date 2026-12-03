@@ -35,7 +35,7 @@ section.panel.photo-page{display:block;padding:0;border:0}
 const panels=[...document.querySelectorAll('.panel')];
 const count=document.querySelector('.counter'), progress=document.querySelector('.status');
 const soundButton=document.querySelector('#music-control'),dock=document.querySelector('#song-dock'),songLink=document.querySelector('#song-link');
-const songs=[['2EVackTHZNT88v6EIzW5NO','Avicii — The Nights'],['3o7fRP0dbeTZHTyos2YdIz','OneRepublic — I Ain’t Worried'],['7HcvINy5KI7IhTjnlTsSmH','M83 — Midnight City'],['2FOeZmlf4DmF2bu7nreVEX','OneRepublic — I Lived']];
+const songs=[["1JoTjzRF0z2nuuIB7S6gLL","Stephen Sanchez — Until I Found You"],["4ck0iKGRerS6ALLASyG4Zw","Jack Johnson — Better Together"],["4yNk9iz9WVJikRFle3XEvn","JVKE — golden hour"],["46gls80przWkRrZPFBafAq","Phil Collins — You’ll Be in My Heart"]];
 let selected=0,controller=null,ready=false,enabled=true,started=false;
 function uri(){return 'spotify:track:'+songs[selected][0]}
 function label(){soundButton.textContent=enabled?'♫ Звук вкл.':'♫ Звук выкл.';soundButton.setAttribute('aria-pressed',String(enabled));dock.hidden=!started||!enabled;songLink.href='https://open.spotify.com/track/'+songs[selected][0];songLink.textContent=songs[selected][1]+' ↗'}
